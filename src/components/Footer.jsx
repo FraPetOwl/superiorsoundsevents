@@ -188,17 +188,25 @@ export default function Footer({ setActivePage }) {
           <div>
             © {new Date().getFullYear()} Superior Sounds Events. All rights reserved.
           </div>
-          <div className="flex items-center space-x-6">
-            <button onClick={() => handleNav('contact')} className="hover:text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <button onClick={() => handleNav('contact')} className="hover:text-slate-300 transition-colors">
               Terms & Rental Agreement
             </button>
             <span className="text-slate-700">•</span>
-            <button onClick={() => handleNav('contact')} className="hover:text-slate-400">
+            <button onClick={() => handleNav('contact')} className="hover:text-slate-300 transition-colors">
               Pickup Instructions
             </button>
             <span className="text-slate-700">•</span>
             <span className="text-slate-400">
-              Redeveloped for Superior Sounds Events
+              Built by{' '}
+              <a
+                href="https://github.com/frapetowl"
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan-400 hover:underline font-medium"
+              >
+                Peter Fraser
+              </a>
             </span>
           </div>
         </div>
