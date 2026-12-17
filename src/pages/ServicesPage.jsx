@@ -2,6 +2,7 @@ import React from 'react';
 import { SERVICES } from '../data/services';
 import { Music, Speaker, Sparkles, Zap, Mic2, Tv, Calendar, Disc, CheckCircle2, ArrowRight, Phone } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
+import { BUSINESS } from '../constants/business';
 
 export default function ServicesPage({ setActivePage }) {
   const { setIsDrawerOpen } = useQuote();
@@ -117,11 +118,11 @@ export default function ServicesPage({ setActivePage }) {
               </button>
 
               <a
-                href="tel:8457905472"
+                href={BUSINESS.phoneHref}
                 className="w-full inline-flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 transition-all"
               >
                 <Phone className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Call 845.790.5472</span>
+                <span>Call {BUSINESS.phoneDisplay}</span>
               </a>
 
               <div className="pt-2 border-t border-slate-800/80 text-[11px] text-slate-500">

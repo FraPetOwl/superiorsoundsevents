@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { Phone, Mail, MapPin, Clock, Calendar, ShieldCheck, CheckCircle2, ArrowRight, MessageSquare, Send, ExternalLink } from 'lucide-react';
 import InstagramIcon from '../components/icons/InstagramIcon';
 import { YELP_URL } from '../data/testimonials';
+import { BUSINESS, buildSmsHref, buildMailtoHref } from '../constants/business';
+import { formatPhoneInput, submitToQuoteApi } from '../utils/quoteHelpers';
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [emailDelivered, setEmailDelivered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -19,52 +22,39 @@ export default function ContactPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'phone' ? formatPhoneInput(value) : value
+    }));
   };
+
+  const getInquirySummary = () =>
+    `Superior Sounds Inquiry\n` +
+    `Name: ${formData.name}\n` +
+    `Phone: ${formData.phone}\n` +
+    `Email: ${formData.email}\n` +
+    `Date: ${formData.eventDate || 'TBD'}\n` +
+    `Venue: ${formData.venueLocation || 'Hudson Valley'}\n` +
+    `Event Type: ${formData.eventType}\n` +
+    `Guest Count: ${formData.guestCount || 'TBD'}\n\n` +
+    `Message: ${formData.message}\n`;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
 
-    try {
-      await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          access_key: 'c90eb87d-8153-470a-86c3-11b339459385',
-          subject: `General Event Inquiry from ${formData.name} (${formData.eventType})`,
-          from_name: 'Superior Sounds Website',
-          to_email: 'info@superiorsoundsevents.com',
-          ...formData
-        })
-      });
-      setSubmitted(true);
-    } catch (err) {
-      console.warn('API error, mailto fallback', err);
-      setSubmitted(true);
-    } finally {
-      setSubmitting(false);
-    }
+    const result = await submitToQuoteApi({
+      type: 'contact',
+      ...formData
+    });
+
+    setEmailDelivered(Boolean(result?.delivered));
+    setSubmitting(false);
+    setSubmitted(true);
   };
 
-  const generateDirectMail = () => {
-    const subject = encodeURIComponent(`Inquiry from ${formData.name || 'Superior Sounds Visitor'}`);
-    const body = encodeURIComponent(
-      `Hello Superior Sounds,\n\nI would like to inquire about your event services:\n\n` +
-      `Name: ${formData.name}\n` +
-      `Phone: ${formData.phone}\n` +
-      `Email: ${formData.email}\n` +
-      `Date: ${formData.eventDate}\n` +
-      `Venue: ${formData.venueLocation}\n` +
-      `Event Type: ${formData.eventType}\n` +
-      `Guest Count: ${formData.guestCount}\n\n` +
-      `Message: ${formData.message}\n`
-    );
-    return `mailto:info@superiorsoundsevents.com?subject=${subject}&body=${body}`;
-  };
+  const generateDirectMail = () =>
+    buildMailtoHref(`Inquiry from ${formData.name || 'Superior Sounds Visitor'}`, getInquirySummary());
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
@@ -96,8 +86,8 @@ export default function ContactPage() {
               </div>
               <div>
                 <span className="text-xs text-slate-400 uppercase tracking-wider block">Direct Phone</span>
-                <a href="tel:8457905472" className="text-xl font-display font-bold text-cyan-400 hover:underline">
-                  845.790.5472
+                <a href={BUSINESS.phoneHref} className="text-xl font-display font-bold text-cyan-400 hover:underline">
+                  {BUSINESS.phoneDisplay}
                 </a>
                 <p className="text-[11px] text-slate-400 mt-0.5">Call or text for immediate availability</p>
               </div>
@@ -110,8 +100,8 @@ export default function ContactPage() {
               </div>
               <div>
                 <span className="text-xs text-slate-400 uppercase tracking-wider block">Email Inquiries</span>
-                <a href="mailto:info@superiorsoundsevents.com" className="text-sm font-semibold text-white hover:text-cyan-400 break-all">
-                  info@superiorsoundsevents.com
+                <a href={BUSINESS.emailHref} className="text-sm font-semibold text-white hover:text-cyan-400 break-all">
+                  {BUSINESS.email}
                 </a>
                 <p className="text-[11px] text-slate-400 mt-0.5">We reply promptly within 24 hours</p>
               </div>
@@ -194,24 +184,38 @@ export default function ContactPage() {
                   <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
                 </div>
                 <h3 className="text-2xl font-display font-black text-white">
-                  Message Sent Successfully!
+                  {emailDelivered ? 'Message Sent Successfully!' : 'Inquiry Ready to Send!'}
                 </h3>
                 <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
-                  Thank you, <span className="text-white font-bold">{formData.name}</span>! We’ve received your inquiry regarding your event on <span className="text-cyan-400 font-semibold">{formData.eventDate || 'your upcoming date'}</span>. Our team will get back to you promptly.
+                  {emailDelivered ? (
+                    <>
+                      Thank you, <span className="text-white font-bold">{formData.name}</span>! We’ve received your inquiry regarding your event on <span className="text-cyan-400 font-semibold">{formData.eventDate || 'your upcoming date'}</span>. Our team will get back to you promptly.
+                    </>
+                  ) : (
+                    <>
+                      Thank you, <span className="text-white font-bold">{formData.name}</span>! Tap Text or Email below to send your event details directly to our team.
+                    </>
+                  )}
                 </p>
 
-                <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <div className="pt-4 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
                   <a
-                    href="tel:8457905472"
+                    href={buildSmsHref(getInquirySummary())}
                     className="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs shadow-lg shadow-cyan-500/20"
                   >
-                    Need Instant Answers? Call 845.790.5472
+                    Text Owner: {BUSINESS.phoneDisplay}
+                  </a>
+                  <a
+                    href={generateDirectMail()}
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700"
+                  >
+                    Send via Email App
                   </a>
                   <button
                     onClick={() => setSubmitted(false)}
-                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700"
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 text-slate-300 text-xs font-bold hover:bg-slate-800 border border-slate-800"
                   >
-                    Send Another Message
+                    Edit / Send Another
                   </button>
                 </div>
               </div>

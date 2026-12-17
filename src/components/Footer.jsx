@@ -2,6 +2,7 @@ import React from 'react';
 import { Phone, Mail, MapPin, Clock, Calendar, ExternalLink, ShieldCheck, Heart } from 'lucide-react';
 import InstagramIcon from './icons/InstagramIcon';
 import { YELP_URL } from '../data/testimonials';
+import { BUSINESS } from '../constants/business';
 
 export default function Footer({ setActivePage }) {
   const handleNav = (page) => {
@@ -145,15 +146,15 @@ export default function Footer({ setActivePage }) {
 
             <div className="flex items-center space-x-3 text-sm pt-1">
               <Phone className="w-4 h-4 text-cyan-400 shrink-0" />
-              <a href="tel:8457905472" className="text-cyan-400 font-bold hover:underline">
-                845.790.5472
+              <a href={BUSINESS.phoneHref} className="text-cyan-400 font-bold hover:underline">
+                {BUSINESS.phoneDisplay}
               </a>
             </div>
 
             <div className="flex items-center space-x-3 text-sm">
               <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
-              <a href="mailto:info@superiorsoundsevents.com" className="text-slate-300 hover:text-cyan-400 truncate text-xs">
-                info@superiorsoundsevents.com
+              <a href={BUSINESS.emailHref} className="text-slate-300 hover:text-cyan-400 truncate text-xs">
+                {BUSINESS.email}
               </a>
             </div>
 

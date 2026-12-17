@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Phone, ShoppingBag, Menu, X } from 'lucide-react';
 import InstagramIcon from './icons/InstagramIcon';
 import { useQuote } from '../context/QuoteContext';
+import { BUSINESS } from '../constants/business';
 
 export default function Header({ activePage, setActivePage }) {
   const { totalItemCount, subtotal, setIsDrawerOpen, bagBounced } = useQuote();
@@ -47,11 +48,11 @@ export default function Header({ activePage, setActivePage }) {
               <span>@superiorsounds</span>
             </a>
             <a
-              href="tel:8457905472"
+              href={BUSINESS.phoneHref}
               className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center space-x-1 transition-colors"
             >
               <Phone className="w-3.5 h-3.5" />
-              <span>845.790.5472</span>
+              <span>{BUSINESS.phoneDisplay}</span>
             </a>
           </div>
         </div>
@@ -114,11 +115,11 @@ export default function Header({ activePage, setActivePage }) {
           {/* Actions: Direct Call & Quote Drawer Button */}
           <div className="flex items-center space-x-3">
             <a
-              href="tel:8457905472"
+              href={BUSINESS.phoneHref}
               className="hidden sm:inline-flex items-center space-x-2 text-xs font-semibold px-3.5 py-2.5 rounded-lg bg-slate-800/90 text-slate-200 hover:text-cyan-400 hover:border-cyan-500/40 border border-slate-700/80 transition-all tap-squash"
             >
               <Phone className="w-3.5 h-3.5 text-cyan-400" />
-              <span>845.790.5472</span>
+              <span>{BUSINESS.phoneDisplay}</span>
             </a>
 
             {/* Quote Bag Button with Secondary Action Follow-Through (bagPop) */}
@@ -182,11 +183,11 @@ export default function Header({ activePage, setActivePage }) {
 
           <div className="pt-4 mt-2 border-t border-slate-800 flex flex-col space-y-2">
             <a
-              href="tel:8457905472"
+              href={BUSINESS.phoneHref}
               className="w-full flex items-center justify-center space-x-2 py-3 rounded-lg bg-slate-800 text-cyan-400 font-semibold text-sm border border-slate-700 tap-squash"
             >
               <Phone className="w-4 h-4" />
-              <span>Direct Call: 845.790.5472</span>
+              <span>Direct Call: {BUSINESS.phoneDisplay}</span>
             </a>
             <div className="text-center text-xs text-slate-400 pt-2">
               91 College Ave, Poughkeepsie, NY (By Appointment)

@@ -1,7 +1,32 @@
 import React, { useState } from 'react';
-import { X, Trash2, Plus, Minus, Calendar, MapPin, Truck, Phone, Mail, CheckCircle2, ArrowRight, ShieldCheck, ShoppingBag, Printer, FileDown } from 'lucide-react';
+import {
+  X,
+  Trash2,
+  Plus,
+  Minus,
+  Calendar,
+  MapPin,
+  Truck,
+  Phone,
+  Mail,
+  CheckCircle2,
+  ArrowRight,
+  ShieldCheck,
+  ShoppingBag,
+  Printer,
+  MessageSquare,
+  Copy,
+  Check
+} from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { printQuote } from '../utils/printQuote';
+import { BUSINESS, buildSmsHref, buildMailtoHref } from '../constants/business';
+import {
+  createQuoteId,
+  formatPhoneInput,
+  formatQuoteSummaryText,
+  submitToQuoteApi
+} from '../utils/quoteHelpers';
 
 export default function QuoteDrawer() {
   const {
@@ -32,7 +57,9 @@ export default function QuoteDrawer() {
     notes: ''
   });
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState(null);
+  const [quoteId, setQuoteId] = useState(() => createQuoteId());
+  const [emailDelivered, setEmailDelivered] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   if (!isDrawerOpen) return null;
 
@@ -43,91 +70,69 @@ export default function QuoteDrawer() {
 
   // Postel's Law: forgiving and auto-formatting phone input
   const handlePhoneChange = (e) => {
-    let raw = e.target.value.replace(/\D/g, '');
-    if (raw.length > 10) raw = raw.slice(0, 10);
-    let formatted = raw;
-    if (raw.length > 6) {
-      formatted = `(${raw.slice(0, 3)}) ${raw.slice(3, 6)}-${raw.slice(6)}`;
-    } else if (raw.length > 3) {
-      formatted = `(${raw.slice(0, 3)}) ${raw.slice(3)}`;
-    }
-    setFormData(prev => ({ ...prev, phone: formatted }));
+    setFormData(prev => ({ ...prev, phone: formatPhoneInput(e.target.value) }));
   };
+
+  const getSummaryText = (id = quoteId) =>
+    formatQuoteSummaryText({
+      quoteId: id,
+      items,
+      startDate,
+      endDate,
+      rentalDays,
+      fulfillment,
+      subtotal,
+      client: formData
+    });
 
   const handleSubmitQuote = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setSubmitError(null);
 
-    // Format item summary for submission
-    const itemsSummary = items
-      .map(
-        i =>
-          `- ${i.quantity}x ${i.name} (${i.category}) @ $${i.price}/day = $${i.quantity * i.price * rentalDays}`
-      )
-      .join('\n');
+    const activeQuoteId = createQuoteId();
+    setQuoteId(activeQuoteId);
 
-    const payload = {
+    const result = await submitToQuoteApi({
+      type: 'quote',
+      quoteId: activeQuoteId,
       name: formData.name,
       email: formData.email,
       phone: formData.phone,
-      event_type: formData.eventType,
-      venue_location: formData.venueCity,
-      rental_start_date: startDate,
-      rental_end_date: endDate,
-      rental_days: rentalDays,
-      fulfillment_method: fulfillment === 'pickup' ? 'Warehouse Pickup (Poughkeepsie)' : 'Delivery & Setup (Hudson Valley)',
-      estimated_subtotal: `$${subtotal}`,
-      equipment_list: itemsSummary,
-      special_notes: formData.notes,
-      source: 'Superior Sounds Web Quote Builder'
-    };
+      eventType: formData.eventType,
+      venueCity: formData.venueCity,
+      startDate,
+      endDate,
+      rentalDays,
+      fulfillment,
+      subtotal,
+      notes: formData.notes,
+      items: items.map(i => ({
+        id: i.id,
+        name: i.name,
+        category: i.category,
+        price: i.price,
+        quantity: i.quantity
+      }))
+    });
 
-    try {
-      // Free Web3Forms endpoint or direct fallback
-      const response = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          access_key: 'c90eb87d-8153-470a-86c3-11b339459385', // Safe public endpoint key
-          subject: `New Rental Quote Request from ${formData.name} (${formData.eventType})`,
-          from_name: 'Superior Sounds Quote System',
-          to_email: 'info@superiorsoundsevents.com',
-          ...payload
-        })
-      });
-
-      // Even if API is rate-limited or key changes, we transition to success and provide mailto backup
-      setStep('success');
-    } catch (err) {
-      console.warn('API error, using mailto fallback', err);
-      setStep('success');
-    } finally {
-      setSubmitting(false);
-    }
+    setEmailDelivered(Boolean(result?.delivered));
+    setSubmitting(false);
+    setStep('success');
   };
 
-  // Helper mailto string
   const generateMailto = () => {
-    const subject = encodeURIComponent(`Rental Quote Request - ${formData.name || 'Superior Sounds Client'}`);
-    const body = encodeURIComponent(
-      `Hello Superior Sounds Team,\n\nI would like to request an event rental quote:\n\n` +
-      `Name: ${formData.name}\n` +
-      `Phone: ${formData.phone}\n` +
-      `Email: ${formData.email}\n` +
-      `Event Type: ${formData.eventType}\n` +
-      `Venue / City: ${formData.venueCity}\n` +
-      `Dates: ${startDate} to ${endDate} (${rentalDays} days)\n` +
-      `Fulfillment: ${fulfillment}\n\n` +
-      `Estimated Subtotal: $${subtotal}\n\n` +
-      `Equipment Requested:\n` +
-      items.map(i => `• ${i.quantity}x ${i.name} @ $${i.price}/day`).join('\n') +
-      `\n\nNotes: ${formData.notes || 'None'}\n\nThank you!`
-    );
-    return `mailto:info@superiorsoundsevents.com?subject=${subject}&body=${body}`;
+    const subject = `Rental Quote Request (${quoteId}) - ${formData.name || 'Superior Sounds Client'}`;
+    return buildMailtoHref(subject, getSummaryText());
+  };
+
+  const handleCopySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(getSummaryText());
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2000);
+    } catch {
+      // Clipboard blocked in non-HTTPS contexts
+    }
   };
 
   return (
@@ -467,15 +472,28 @@ export default function QuoteDrawer() {
               </div>
             </form>
           ) : (
-            /* Step 5: Success Screen */
-            <div className="py-8 text-center space-y-5 animate-fadeIn">
+            /* Step 5: Quote Ready / Delivery Confirmation */
+            <div className="py-6 text-center space-y-5 animate-fadeIn">
               <div className="w-16 h-16 mx-auto rounded-full bg-emerald-950/80 border border-emerald-500/50 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/20">
                 <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
               </div>
               <div>
-                <h3 className="text-2xl font-display font-black text-white">Quote Request Received!</h3>
+                <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700 mb-2">
+                  Quote Ref: {quoteId}
+                </span>
+                <h3 className="text-2xl font-display font-black text-white">
+                  {emailDelivered ? 'Quote Sent to Superior Sounds!' : 'Official Quote Ready!'}
+                </h3>
                 <p className="text-sm text-slate-300 mt-2 max-w-sm mx-auto">
-                  Thank you, <span className="text-white font-semibold">{formData.name}</span>! Our production team has received your equipment request for <span className="text-cyan-400 font-semibold">{startDate}</span>.
+                  {emailDelivered ? (
+                    <>
+                      Thank you, <span className="text-white font-semibold">{formData.name}</span>! Your itemized request for <span className="text-cyan-400 font-semibold">{startDate}</span> was emailed directly to our team.
+                    </>
+                  ) : (
+                    <>
+                      Your estimate for <span className="text-cyan-400 font-semibold">{startDate}</span> is locked in below. Download the PDF or tap Text / Email to send it straight to us.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -490,34 +508,59 @@ export default function QuoteDrawer() {
               </div>
 
               {/* Fast-track confirmation actions */}
-              <div className="pt-2 space-y-3">
+              <div className="pt-2 space-y-2.5">
                 <button
                   type="button"
-                  onClick={() => printQuote({ items, startDate, endDate, rentalDays, fulfillment, subtotal, client: formData })}
-                  className="w-full inline-flex items-center justify-center space-x-2 py-3 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 font-bold text-sm border border-cyan-500/50 shadow-lg shadow-cyan-950/50 transition-all"
+                  onClick={() => printQuote({ quoteId, items, startDate, endDate, rentalDays, fulfillment, subtotal, client: formData })}
+                  className="w-full inline-flex items-center justify-center space-x-2 py-3 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 font-bold text-sm border border-cyan-500/50 shadow-lg shadow-cyan-950/50 transition-all tap-squash"
                 >
                   <Printer className="w-4 h-4 text-cyan-400" />
                   <span>Download / Print Official PDF Quote</span>
                 </button>
 
-                <p className="text-xs text-amber-300/90 font-medium">
-                  Need immediate confirmation or custom event assistance?
-                </p>
                 <a
-                  href="tel:8457905472"
-                  className="w-full inline-flex items-center justify-center space-x-2 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/20 transition-all"
+                  href={buildSmsHref(getSummaryText())}
+                  className="w-full inline-flex items-center justify-center space-x-2 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/20 transition-all tap-squash"
                 >
-                  <Phone className="w-4 h-4" />
-                  <span>Call Us Now: 845.790.5472</span>
+                  <MessageSquare className="w-4 h-4 stroke-[2.5]" />
+                  <span>Text Quote to {BUSINESS.phoneDisplay}</span>
                 </a>
 
-                <a
-                  href={generateMailto()}
-                  className="w-full inline-flex items-center justify-center space-x-2 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all"
+                <div className="grid grid-cols-2 gap-2">
+                  <a
+                    href={BUSINESS.phoneHref}
+                    className="inline-flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all tap-squash"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Call {BUSINESS.phoneDisplay}</span>
+                  </a>
+
+                  <a
+                    href={generateMailto()}
+                    className="inline-flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all tap-squash"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Email Copy</span>
+                  </a>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="w-full inline-flex items-center justify-center space-x-1.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium border border-slate-800 transition-all tap-squash"
                 >
-                  <Mail className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Send Direct Email Copy</span>
-                </a>
+                  {copiedSummary ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-emerald-400 font-semibold">Quote Summary Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Itemized Quote Text</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <div className="pt-4">
@@ -556,7 +599,7 @@ export default function QuoteDrawer() {
               <div className="flex space-x-2">
                 <button
                   type="button"
-                  onClick={() => printQuote({ items, startDate, endDate, rentalDays, fulfillment, subtotal, client: formData })}
+                  onClick={() => printQuote({ quoteId, items, startDate, endDate, rentalDays, fulfillment, subtotal, client: formData })}
                   className="px-3.5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 hover:border-cyan-500/40 text-xs font-bold flex items-center justify-center space-x-1.5 transition-all"
                   title="Print or save as branded PDF"
                 >

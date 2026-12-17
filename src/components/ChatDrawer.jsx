@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { queryAssistant } from '../services/chatService';
+import { BUSINESS } from '../constants/business';
 
 const SUGGESTED_PROMPTS = [
   "What speakers do you recommend for a 150-person party?",
@@ -101,7 +102,7 @@ export default function ChatDrawer() {
         {
           id: 'err-' + Date.now(),
           isBot: true,
-          text: "I'm temporarily having trouble reaching our live catalog service. Please feel free to call our warehouse directly at (845) 790-5472 or browse our catalog tabs above!",
+          text: `I'm temporarily having trouble reaching our live catalog service. Please feel free to call or text us directly at ${BUSINESS.phoneFormatted} or browse our catalog tabs above!`,
           products: [],
           timestamp: Date.now()
         }
@@ -234,7 +235,7 @@ export default function ChatDrawer() {
                                   src={prod.image}
                                   alt={prod.name}
                                   className="w-10 h-10 object-contain rounded bg-slate-900 border border-slate-800 p-1 flex-shrink-0"
-                                  onError={(e) => { e.target.src = '/images/djm-900nxs2.jpg'; }}
+                                  onError={(e) => { e.target.src = '/images/logo-cyan.png'; }}
                                 />
                                 <div className="min-w-0">
                                   <div className="text-xs font-bold text-white truncate">

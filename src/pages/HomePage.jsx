@@ -6,6 +6,7 @@ import { GALLERY } from '../data/gallery';
 import { TESTIMONIALS } from '../data/testimonials';
 import ProductCard from '../components/ProductCard';
 import { useQuote } from '../context/QuoteContext';
+import { BUSINESS } from '../constants/business';
 
 export default function HomePage({ setActivePage }) {
   const { setIsDrawerOpen } = useQuote();
@@ -80,9 +81,9 @@ export default function HomePage({ setActivePage }) {
               <span>91 College Ave, Poughkeepsie (By Appt)</span>
             </span>
             <span>•</span>
-            <a href="tel:8457905472" className="text-cyan-400 hover:underline font-bold flex items-center space-x-1">
+            <a href={BUSINESS.phoneHref} className="text-cyan-400 hover:underline font-bold flex items-center space-x-1">
               <Phone className="w-3.5 h-3.5" />
-              <span>845.790.5472</span>
+              <span>{BUSINESS.phoneDisplay}</span>
             </a>
           </div>
         </div>
@@ -317,11 +318,11 @@ export default function HomePage({ setActivePage }) {
                 Build Instant Rental Quote
               </button>
               <a
-                href="tel:8457905472"
+                href={BUSINESS.phoneHref}
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white font-bold text-sm border border-slate-700 transition-all flex items-center justify-center space-x-2"
               >
                 <Phone className="w-4 h-4 text-cyan-400" />
-                <span>Call 845.790.5472</span>
+                <span>Call {BUSINESS.phoneDisplay}</span>
               </a>
             </div>
           </div>

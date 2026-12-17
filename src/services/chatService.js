@@ -1,4 +1,5 @@
 import { INVENTORY } from '../data/inventory';
+import { BUSINESS } from '../constants/business';
 
 // Canned & Policy responses from your_local_chatbot dataset
 const CANNED_RESPONSES = [
@@ -51,11 +52,11 @@ const POLICY_RESPONSES = [
   },
   {
     keywords: ['pickup', 'warehouse', 'location', 'address', 'hours', 'where are you'],
-    reply: "📍 **Warehouse & Pickup Info**: Our warehouse is located at **91 College Ave, Poughkeepsie, NY 12603**.\n\nVisiting and pickup hours are **All Days: 11:00 AM – 7:00 PM (By Appointment Only)**. Please schedule your pickup in advance by calling 845.790.5472."
+    reply: `📍 **Warehouse & Pickup Info**: Our warehouse is located at **${BUSINESS.fullAddress}**.\n\nVisiting and pickup hours are **${BUSINESS.hours} (By Appointment Only)**. Please schedule your pickup in advance by calling or texting ${BUSINESS.phoneDisplay}.`
   },
   {
     keywords: ['phone', 'contact', 'call', 'text', 'email', 'reach'],
-    reply: "📞 **Contact Superior Sounds**:\n- **Phone/Text**: [845.790.5472](tel:8457905472)\n- **Email**: [info@superiorsoundsevents.com](mailto:info@superiorsoundsevents.com)\n- **Warehouse**: 91 College Ave, Poughkeepsie, NY 12603"
+    reply: `📞 **Contact Superior Sounds**:\n- **Phone/Text**: [${BUSINESS.phoneDisplay}](${BUSINESS.phoneHref})\n- **Email**: [${BUSINESS.email}](${BUSINESS.emailHref})\n- **Warehouse**: ${BUSINESS.fullAddress}`
   },
   {
     keywords: ['sell', 'buy', 'for sale', 'purchase'],
@@ -140,7 +141,7 @@ export function generateClientSideReply(query) {
   }
 
   return {
-    text: `I'd love to help with your event! We offer 47 rentable audio, lighting, DJ, microphone, and trussing products, plus full-service DJ and sound engineering in the Hudson Valley.\n\nFeel free to ask about specific equipment (like QSC speakers, Pioneer CDJs, wireless mics, moving head lights) or give us a call at 845.790.5472!`,
+    text: `I'd love to help with your event! We offer 47 rentable audio, lighting, DJ, microphone, and trussing products, plus full-service DJ and sound engineering in the Hudson Valley.\n\nFeel free to ask about specific equipment (like QSC speakers, Pioneer CDJs, wireless mics, moving head lights) or give us a call/text at ${BUSINESS.phoneDisplay}!`,
     products: [
       INVENTORY.find(p => p.id === 'qsc-kw122'),
       INVENTORY.find(p => p.id === 'pioneer-djm-900nxs2'),
@@ -159,8 +160,8 @@ function buildSystemPrompt() {
 
   return `You are the official AI Equipment & Rental Assistant for Superior Sounds, the premier sound reinforcement, concert lighting, and DJ production company in the Hudson Valley, NY (Poughkeepsie warehouse: 91 College Ave).
 
-PHONE: 845.790.5472
-EMAIL: info@superiorsoundsevents.com
+PHONE: ${BUSINESS.phoneDisplay}
+EMAIL: ${BUSINESS.email}
 SERVICES: Full Service DJ/MC, Live Sound Reinforcement, Concert & Dance Lighting, Ambient Uplighting, Stage Trussing, Audio Backline.
 
 RENTAL INVENTORY (47 Products):
@@ -169,7 +170,7 @@ ${productList}
 GUIDELINES:
 1. Be friendly, knowledgeable, concise, and helpful. Keep responses to 2-3 short paragraphs.
 2. When recommending gear, cite the exact product names from our inventory (e.g. "QSC-KW122", "Pioneer DJM-900NXS2", "Chauvet GigBAR Move") so the user can add them to their quote.
-3. Mention that users can add any item directly to their Quote Bag on the site or call 845.790.5472.
+3. Mention that users can add any item directly to their Quote Bag on the site or call/text ${BUSINESS.phoneDisplay}.
 4. If asked about delivery, explain that we offer on-site delivery and engineering throughout Dutchess, Ulster, Orange, Columbia, and Catskills.
 5. If asked about purchasing, clarify that Superior Sounds strictly provides rentals and production services, not sales.`;
 }

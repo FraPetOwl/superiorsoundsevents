@@ -1,8 +1,21 @@
+import { BUSINESS } from '../constants/business';
+import { createQuoteId } from './quoteHelpers';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Utility to generate and trigger a crisp, branded, printable/PDF quote for Superior Sounds.
  * Uses native browser printing for zero NPM bloat, pixel-perfect layout, and universal PDF export.
  */
 export function printQuote({
+  quoteId: providedQuoteId = '',
   items = [],
   startDate = '',
   endDate = '',
@@ -13,7 +26,7 @@ export function printQuote({
 }) {
   if (items.length === 0) return;
 
-  const quoteId = `SS-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const quoteId = providedQuoteId || createQuoteId();
   const todayFormatted = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -32,8 +45,8 @@ export function printQuote({
       return `
         <tr style="border-bottom: 1px solid #e2e8f0; ${idx % 2 === 1 ? 'background-color: #f8fafc;' : ''}">
           <td style="padding: 12px 14px; font-weight: 600; color: #0f172a;">
-            ${item.name}
-            <div style="font-size: 11px; font-weight: normal; color: #64748b;">${item.category} • ${(item.specs || []).slice(0, 1).join('')}</div>
+            ${escapeHtml(item.name)}
+            <div style="font-size: 11px; font-weight: normal; color: #64748b;">${escapeHtml(item.category)} • ${escapeHtml((item.specs || []).slice(0, 1).join(''))}</div>
           </td>
           <td style="padding: 12px 14px; text-align: center; color: #334155;">$${item.price} / day</td>
           <td style="padding: 12px 14px; text-align: center; color: #334155; font-weight: 600;">${item.quantity}</td>
@@ -239,15 +252,15 @@ export function printQuote({
       <h2 class="brand-title">SUPERIOR<span>SOUNDS</span></h2>
       <div class="brand-subtitle">Audio • Lighting • Production</div>
       <p style="margin: 6px 0 0 0; font-size: 12px; color: #475569;">
-        91 College Ave • Poughkeepsie, NY 12603<br>
-        Direct: (845) 790-5472 • info@superiorsoundsevents.com<br>
-        Instagram: @superiorsounds
+        ${BUSINESS.addressLine1} • ${BUSINESS.addressLine2}<br>
+        Direct: ${BUSINESS.phoneFormatted} • ${BUSINESS.email}<br>
+        Instagram: ${BUSINESS.instagramHandle}
       </p>
     </div>
     <div class="quote-badge">
       <h1>Rental Estimate</h1>
-      <div class="quote-meta">Quote Ref: <strong>${quoteId}</strong></div>
-      <div class="quote-meta">Date: ${todayFormatted}</div>
+      <div class="quote-meta">Quote Ref: <strong>${escapeHtml(quoteId)}</strong></div>
+      <div class="quote-meta">Date: ${escapeHtml(todayFormatted)}</div>
       <div class="quote-meta">Status: <strong>Estimated / Pending Reservation</strong></div>
     </div>
   </div>
@@ -255,17 +268,17 @@ export function printQuote({
   <div class="meta-grid">
     <div class="meta-block">
       <h3>Client & Event Information</h3>
-      <p><strong>Client Name:</strong> ${client.name || 'Event Coordinator'}</p>
-      <p><strong>Email:</strong> ${client.email || 'N/A'}</p>
-      <p><strong>Phone:</strong> ${client.phone || 'N/A'}</p>
-      <p><strong>Event Type:</strong> ${client.eventType || 'Event Production'}</p>
-      <p><strong>Location:</strong> ${client.venueCity || 'Hudson Valley, NY'}</p>
+      <p><strong>Client Name:</strong> ${escapeHtml(client.name || 'Event Coordinator')}</p>
+      <p><strong>Email:</strong> ${escapeHtml(client.email || 'N/A')}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(client.phone || 'N/A')}</p>
+      <p><strong>Event Type:</strong> ${escapeHtml(client.eventType || 'Event Production')}</p>
+      <p><strong>Location:</strong> ${escapeHtml(client.venueCity || 'Hudson Valley, NY')}</p>
     </div>
 
     <div class="meta-block">
       <h3>Rental Window & Fulfillment</h3>
-      <p><strong>Rental Start:</strong> ${startDate || 'TBD'}</p>
-      <p><strong>Rental Return:</strong> ${endDate || 'TBD'}</p>
+      <p><strong>Rental Start:</strong> ${escapeHtml(startDate || 'TBD')}</p>
+      <p><strong>Rental Return:</strong> ${escapeHtml(endDate || 'TBD')}</p>
       <p><strong>Rental Duration:</strong> ${rentalDays} ${rentalDays === 1 ? 'Day' : 'Days'}</p>
       <p><strong>Fulfillment:</strong> ${
         fulfillment === 'pickup'
@@ -317,14 +330,14 @@ export function printQuote({
     <ul style="margin: 0; padding-left: 18px; line-height: 1.5;">
       <li><strong>Availability:</strong> Equipment availability is guaranteed upon payment of reservation deposit and signing of standard rental contract.</li>
       <li><strong>Condition:</strong> All equipment is professionally tested, calibrated, and provided in tour-grade road cases. Renter is responsible for safe operation and return in original condition.</li>
-      <li><strong>Pickup Location:</strong> 91 College Ave, Poughkeepsie, NY 12603. Pickups and returns are scheduled between 11:00 AM and 7:00 PM all days by appointment. Call 845.790.5472 upon arrival.</li>
+      <li><strong>Pickup Location:</strong> ${BUSINESS.fullAddress}. Pickups and returns are scheduled between 11:00 AM and 7:00 PM all days by appointment. Call or text ${BUSINESS.phoneDisplay} upon arrival.</li>
       <li><strong>Payment:</strong> Superior Sounds accepts major credit cards, cash, bank ACH, and certified business checks.</li>
     </ul>
   </div>
 
   <div class="footer">
     <div>Superior Sounds Events • Hudson Valley Audio & Lighting Rental</div>
-    <div>Call or Text: 845.790.5472 • @superiorsounds</div>
+    <div>Call or Text: ${BUSINESS.phoneDisplay} • ${BUSINESS.instagramHandle}</div>
   </div>
 
   <script>

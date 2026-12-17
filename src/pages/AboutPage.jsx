@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, Award, Heart, Users, MapPin, Clock, Phone, Mail, ArrowRight, Sparkles } from 'lucide-react';
+import { BUSINESS } from '../constants/business';
 
 export default function AboutPage({ setActivePage }) {
   return (
@@ -67,7 +68,7 @@ export default function AboutPage({ setActivePage }) {
             </div>
             <div>
               <span className="text-xs text-slate-400 uppercase tracking-wider block">Direct Phone</span>
-              <a href="tel:8457905472" className="text-sm font-bold text-cyan-400 hover:underline">845.790.5472</a>
+              <a href={BUSINESS.phoneHref} className="text-sm font-bold text-cyan-400 hover:underline">{BUSINESS.phoneDisplay}</a>
             </div>
           </div>
         </div>
