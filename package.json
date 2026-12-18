@@ -2,6 +2,12 @@
   "name": "superior-sounds-events",
   "private": true,
   "version": "1.0.0",
+  "description": "Audio, lighting, and DJ rental catalog, multi-day quote calculator, PDF estimate generator, and serverless email relay for Superior Sounds Events.",
+  "author": "Peter Fraser (https://github.com/frapetowl)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FraPetOwl/superiorsoundsevents.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
